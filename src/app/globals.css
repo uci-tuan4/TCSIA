@@ -1,0 +1,86 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-earth-50 text-earth-800 antialiased;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-earth-100 rounded-full;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-earth-300 rounded-full;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-earth-400;
+}
+
+/* Card styling */
+@layer components {
+  .card {
+    @apply bg-white/80 backdrop-blur-sm rounded-2xl border border-earth-200/60 shadow-sm p-6 transition-shadow duration-200 hover:shadow-md;
+  }
+
+  .card-compact {
+    @apply bg-white/80 backdrop-blur-sm rounded-2xl border border-earth-200/60 shadow-sm p-4 transition-shadow duration-200 hover:shadow-md;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center gap-2 px-4 py-2.5 bg-sage-500 text-white rounded-xl font-medium text-sm hover:bg-sage-600 active:bg-sage-700 transition-colors duration-150 shadow-sm;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center gap-2 px-4 py-2.5 bg-terracotta-500 text-white rounded-xl font-medium text-sm hover:bg-terracotta-600 active:bg-terracotta-700 transition-colors duration-150 shadow-sm;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center gap-2 px-4 py-2.5 text-earth-600 rounded-xl font-medium text-sm hover:bg-earth-100 active:bg-earth-200 transition-colors duration-150;
+  }
+
+  .input {
+    @apply w-full px-4 py-2.5 bg-earth-50 border border-earth-200 rounded-xl text-earth-800 placeholder:text-earth-400 focus:outline-none focus:ring-2 focus:ring-sage-300 focus:border-sage-400 transition-all duration-150;
+  }
+
+  .label {
+    @apply block text-sm font-medium text-earth-600 mb-1.5;
+  }
+}
+
+/* Modal backdrop animation */
+.modal-backdrop {
+  animation: fadeIn 0.15s ease-out;
+}
+
+.modal-content {
+  animation: slideUp 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Recharts tooltip customization */
+.recharts-tooltip-wrapper {
+  outline: none !important;
+}
+
+.custom-tooltip {
+  @apply bg-white/95 backdrop-blur-sm rounded-xl border border-earth-200 shadow-lg p-3;
+}
