@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FoodSearchResult } from '@/types';
 
+const USDA_API_KEY = process.env.USDA_API_KEY || '';
+const USDA_BASE_URL = 'https://api.nal.usda.gov/fdc/v1';
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
@@ -10,35 +13,63 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ results: [] });
     }
 
-    const response = await fetch(
-      `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(
-        query
-      )}&search_simple=1&action=process&json=1&page_size=15&fields=product_name,brands,nutriments,serving_size,code`,
-      {
-        headers: {
-          'User-Agent': 'TCSIA/0.1.0 (Self-Improvement App)',
-        },
-      }
-    );
+    if (!USDA_API_KEY) {
+      console.error('USDA_API_KEY is not configured');
+      return NextResponse.json({ error: 'API key not configured', results: [] }, { status: 500 });
+    }
+
+    const response = await fetch(`${USDA_BASE_URL}/foods/search?api_key=${USDA_API_KEY}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query: query.trim(),
+        dataType: ['Foundation', 'SR Legacy', 'Survey (FNDDS)', 'Branded'],
+        pageSize: 20,
+        pageNumber: 1,
+        sortBy: 'dataType.keyword',
+        sortOrder: 'asc',
+      }),
+    });
 
     if (!response.ok) {
-      throw new Error(`OpenFoodFacts API error: ${response.status}`);
+      throw new Error(`USDA API error: ${response.status} ${response.statusText}`);
     }
 
     const data = await response.json();
 
-    const results: FoodSearchResult[] = (data.products || [])
-      .filter((p: any) => p.product_name && p.nutriments)
-      .map((p: any) => ({
-        name: p.product_name || 'Unknown',
-        brand: p.brands || '',
-        calories: Math.round(p.nutriments?.['energy-kcal_100g'] || p.nutriments?.['energy-kcal'] || 0),
-        protein: Math.round((p.nutriments?.proteins_100g || p.nutriments?.proteins || 0) * 10) / 10,
-        carbs: Math.round((p.nutriments?.carbohydrates_100g || p.nutriments?.carbohydrates || 0) * 10) / 10,
-        fat: Math.round((p.nutriments?.fat_100g || p.nutriments?.fat || 0) * 10) / 10,
-        serving_size: p.serving_size || '100g',
-        barcode: p.code || '',
-      }))
+    const results: FoodSearchResult[] = (data.foods || [])
+      .map((food: any) => {
+        const nutrients = food.foodNutrients || [];
+
+        const getNutrient = (nutrientNumber: string): number => {
+          const n = nutrients.find((n: any) => String(n.nutrientNumber) === nutrientNumber);
+          return n ? Math.round(n.value * 10) / 10 : 0;
+        };
+
+        const calories = getNutrient('208'); // Energy (kcal)
+        const protein = getNutrient('203');  // Protein
+        const carbs = getNutrient('205');    // Carbohydrate
+        const fat = getNutrient('204');      // Total fat
+
+        // Build serving size string
+        let serving = '100g';
+        if (food.servingSize && food.servingSizeUnit) {
+          serving = `${food.servingSize}${food.servingSizeUnit}`;
+        } else if (food.householdServingFullText) {
+          serving = food.householdServingFullText;
+        }
+
+        return {
+          name: food.description || 'Unknown',
+          brand: food.brandOwner || food.brandName || '',
+          calories,
+          protein,
+          carbs,
+          fat,
+          serving_size: serving,
+          barcode: String(food.fdcId || ''),
+        };
+      })
       .filter((r: FoodSearchResult) => r.calories > 0 || r.protein > 0);
 
     return NextResponse.json({ results });
